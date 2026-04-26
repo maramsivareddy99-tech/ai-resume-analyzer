@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Analyzer | ATS Checker</title>
+    <meta name="description" content="Optimize your resume for ATS with our AI-powered analyzer. Get instant feedback on skill matches and suggestions.">
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#6366f1">
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js');
+            });
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Input Panel -->
+        <aside class="sidebar glass">
+            <div class="logo">
+                <i data-lucide="scan-line"></i>
+                <h1>Resume<span>AI</span></h1>
+            </div>
+            
+            <form id="analyze-form">
+                <div class="input-group">
+                    <label for="job-description">
+                        <i data-lucide="briefcase"></i> Job Description
+                    </label>
+                    <textarea id="job-description" placeholder="Paste the job description here..." required></textarea>
+                </div>
+
+                <div class="input-group">
+                    <label>
+                        <i data-lucide="file-text"></i> Resume Input Method
+                    </label>
+                    <div class="toggle-container">
+                        <button type="button" class="toggle-btn active" id="btn-pdf">PDF File</button>
+                        <button type="button" class="toggle-btn" id="btn-text">Paste Text</button>
+                    </div>
+                </div>
+
+                <div id="pdf-input-container" class="input-group">
+                    <label for="resume-upload" class="file-label">
+                        <div class="file-upload-box" id="drop-zone">
+                            <i data-lucide="file-up"></i>
+                            <p>Upload Resume (PDF)</p>
+                            <span id="file-name">No file selected</span>
+                        </div>
+                    </label>
+                    <input type="file" id="resume-upload" accept=".pdf" hidden>
+                </div>
+
+                <div id="text-input-container" class="input-group hidden">
+                    <label for="resume-text">Resume Text</label>
+                    <textarea id="resume-text" placeholder="Paste your resume text here..."></textarea>
+                </div>
+
+                <div class="input-group">
+                    <label class="toggle-label">
+                        <i data-lucide="zap"></i> Live Mode
+                        <input type="checkbox" id="live-mode">
+                    </label>
+                </div>
+
+                <button type="submit" id="analyze-btn" class="primary-btn">
+                    <span>Analyze Resume</span>
+                    <i data-lucide="zap"></i>
+                </button>
+            </form>
+
+            <div class="sidebar-footer">
+                <p>&copy; 2024 AI Resume Analyzer</p>
+            </div>
+        </aside>
+
+        <!-- Main Dashboard Panel -->
+        <main class="dashboard">
+            <header class="dashboard-header">
+                <div class="header-left">
+                    <h2>Analysis Dashboard</h2>
+                    <div class="user-status">
+                        <span class="status-dot"></span>
+                        Ready to analyze
+                    </div>
+                </div>
+                <button id="share-btn" class="glass-btn hidden">
+                    <i data-lucide="share-2"></i>
+                    Share Report
+                </button>
+            </header>
+
+            <div id="welcome-screen" class="welcome-screen">
+                <div class="welcome-content">
+                    <i data-lucide="sparkles" class="hero-icon"></i>
+                    <h3>Ready to land your dream job?</h3>
+                    <p>Upload your resume and paste the job description to get started.</p>
+                </div>
+            </div>
+
+            <div id="results-container" class="results-container hidden">
+                <div class="stats-grid">
+                    <!-- ATS Score Card -->
+                    <div class="stat-card glass">
+                        <h3>ATS Match Score</h3>
+                        <div class="chart-container">
+                            <canvas id="scoreChart"></canvas>
+                            <div class="score-overlay">
+                                <span id="ats-score">0%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Profile Analysis Card -->
+                    <div class="stat-card glass">
+                        <h3>Candidate Profile</h3>
+                        <div class="chart-container">
+                            <canvas id="profileChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="details-grid">
+                    <!-- Interview Questions -->
+                    <div class="detail-card glass full-width">
+                        <div class="card-header">
+                            <i data-lucide="message-square" class="text-info"></i>
+                            <h3>Interview Prep Questions</h3>
+                        </div>
+                        <ul id="questions-list" class="suggestions-list">
+                            <li>Upload a resume to generate tailored interview questions.</li>
+                        </ul>
+                    </div>
+                    <!-- Job Role Match -->
+                    <div class="detail-card glass full-width">
+                        <div class="card-header">
+                            <i data-lucide="award" class="text-primary"></i>
+                            <h3>Role Compatibility</h3>
+                        </div>
+                        <p id="role-analysis" class="role-analysis">Upload a resume to see your compatibility analysis.</p>
+                    </div>
+                    <!-- Matched Skills -->
+                    <div class="detail-card glass">
+                        <div class="card-header">
+                            <i data-lucide="check-circle" class="text-success"></i>
+                            <h3>Matched Keywords</h3>
+                        </div>
+                        <div id="matched-skills" class="tag-container"></div>
+                    </div>
+
+                    <!-- Missing Skills -->
+                    <div class="detail-card glass">
+                        <div class="card-header">
+                            <i data-lucide="alert-circle" class="text-warning"></i>
+                            <h3>Missing Keywords</h3>
+                        </div>
+                        <div id="missing-skills" class="tag-container"></div>
+                    </div>
+
+                    <!-- Suggestions -->
+                    <div class="detail-card glass full-width">
+                        <div class="card-header">
+                            <i data-lucide="lightbulb" class="text-info"></i>
+                            <h3>Improvement Suggestions</h3>
+                        </div>
+                        <ul id="suggestions-list" class="suggestions-list"></ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading Animation -->
+            <div id="loading-overlay" class="loading-overlay hidden">
+                <div class="loader">
+                    <div class="spinner"></div>
+                    <p>Analyzing your resume...</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Error Toast -->
+    <div id="error-popup" class="error-popup hidden">
+        <div class="error-content">
+            <i data-lucide="x-circle"></i>
+            <p id="error-message">Something went wrong</p>
+            <button onclick="closeError()"><i data-lucide="x"></i></button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+    </script>
+</body>
+</html>
